@@ -2,6 +2,10 @@
 /profile/
 /applications/
 
+# Personal LaTeX resume and project gallery. Never committed.
+/original_resume/
+/project_galary/
+
 .DS_Store
 ~$*.docx
 node_modules/
