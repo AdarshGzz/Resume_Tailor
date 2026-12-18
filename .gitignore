@@ -1,12 +1,9 @@
-# Your resume, facts and applications. Personal data, never committed.
-/profile/
-/applications/
-
-# Personal LaTeX resume and project gallery. Never committed.
+# Personal data — never committed.
 /original_resume/
 /project_galary/
+/applications/
 
 .DS_Store
-~$*.docx
-node_modules/
-templates/_test_*
+*.aux
+*.log
+*.out

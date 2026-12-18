@@ -1,139 +1,259 @@
 ---
-name: ats-cv-tailoring
-description: Rewrite your resume for one pasted job description as an ATS-friendly 2-page .docx plus a matching 1-page cover letter, with a fit verdict, a change log and an honest list of gaps. Use when someone pastes a job description (JD) and wants their resume or CV adapted to it, asks for an ATS check, or asks how well they fit a role.
-metadata:
-  version: 2.6.0
+name: ats-resume-tailor
+description: >
+  Tailor a LaTeX resume for one pasted job description. Uses the immutable
+  original .tex in original_resume/ as the fixed template and the projects in
+  project_galary/projects.md as the only project pool (max 3 per JD). Keeps
+  format, structure, fonts, font sizes, font style, spacing, section gaps and
+  content length exactly as the original. Asks before adding or removing any
+  skill. Compiles locally with pdfLaTeX and checks with the repo's ATS script.
+  Use when the user pastes a JD and wants a JD-specific ATS resume.
 ---
 
-# ATS CV Tailoring
+# ATS Resume Tailoring — JD-specific LaTeX resume
 
-Use when the user pastes a job description (JD) and wants their resume rewritten for it.
+Given a pasted job description (JD), produce a tailored resume from the fixed
+`original_resume/` master, choosing up to 3 projects from
+`project_galary/projects.md`, and compile it to a text-based PDF locally.
+The result must beat other candidates on relevance and ATS parsing **without a
+single invented fact**.
 
-The output has to pass two readers: an applicant tracking system (ATS) that parses the file and matches keywords, and a recruiter who spends a few seconds on it. Honesty comes before keyword match. A resume that overclaims gets people rejected at interview, or later.
+## Repo layout (the whole flow)
 
-## Sources
+- `original_resume/` — the **one** original `.tex` resume. It is the constant,
+  immutable master and the final reference for format, structure, fonts, font
+  size, font style, spacing, section gaps and content length. **Never edit,
+  overwrite or move it.**
+- `project_galary/projects.md` — the closed project pool. Pick at most **3**
+  projects per JD. Obey any accuracy/status note in the file.
+- `applications/<Company>_<Role>/` — output folder: tailored `.tex`, compiled
+  `.pdf`, `keywords.txt`, `notes.md`, and optional `qa/` page images.
+- `scripts/compile_latex.py` — local pdfLaTeX compiler (auto-detects TinyTeX /
+  TeX Live / MacTeX, two passes, installs missing packages via `tlmgr`).
+- `scripts/ats_check.py` — the repo's mechanical ATS checks (page count,
+  text-based PDF, keyword coverage, layout/render warnings).
+- `reference/ats-guide.md` — the ATS guide this skill follows on every JD.
 
-In the current project:
+If `original_resume/` has no `.tex` or more than one, ask which file is the
+master. If `project_galary/projects.md` is missing or empty, ask the user to add
+projects before building anything.
 
-- `profile/resume_build.js` or `profile/resume.md`: the master resume, the source of truth. If the build script exists it wins, because it also fixes the layout. Otherwise any format works (`.md`, `.docx`, `.pdf`).
-- `profile/facts.md`: the **confirmed facts log** and the user's standing rules (see "Reading the facts log").
-- `applications/`: earlier applications, one folder per job. Start from the closest one.
+## Pipeline
 
-In this skill's folder:
-
-- `reference/ats-guide.md`: ATS do's and don'ts, the keyword method and the pre-submission checklist. Follow it on every application.
-- `templates/`: `facts.md`, `cover-letter.md`, `resume_build.js` and `cover_letter_build.py` for first runs.
-- `scripts/ats_check.py`: the mechanical checks (layout, contact, dates, keywords, page counts) and, with `--render`, page images plus layout warnings.
-
-Per job, the user gives the JD (pasted text or a file) and any application notes, such as "PDF required" or "they asked for expected salary".
-
-**First run (no `profile/`):** ask the user to paste or attach their current resume. Create `profile/resume.md` from it and `profile/facts.md` from `templates/facts.md`, then go through the template's first-run questions with them before building anything. Don't guess answers.
-
-## Reading the facts log
-
-`profile/facts.md` is a dated log. It grows over many applications, so read it with these rules:
-
-- **The latest dated entry wins.** When two entries disagree, use the newer one, and treat older wording as replaced even if nobody deleted it.
-- **Each fact carries its limits.** An entry usually says what's OK to write ("OK: 'led an offshore vendor team'") and what isn't confirmed ("Not confirmed: vendor selection"). Use the OK wording; never write the unconfirmed part.
-- **Facts with no confirmed employer stay out of job bullets.** Put them in Skills or the Summary only. The same goes for facts marked "assumed" (an assumed employer isn't a confirmed one).
-- **"Don't claim" entries are hard stops**, even when the JD asks for exactly that.
-- **Situational facts appear only when the JD asks:** expected salary, travel, driving licence, notice period changes, and similar.
-- **Work authorisation:** use the exact phrase logged. If the JD restricts who can apply ("citizens only", "no sponsorship", "local work rights only") and the log doesn't clearly meet it, that's a blocker in the fit check.
-- **Standing rules in the log override this skill's defaults**: an "Always include" project list, job title variants by role type, page count, paper size, font, file names.
-
-## Honesty rules (never break these)
-
-- Claim only what's in the master resume or the facts log. Never invent tools, metrics, titles, employers, dates, team sizes or certifications.
-- Keep hedged wording exactly as logged. An "estimated 3x" stays estimated. "Mentored" doesn't become "managed", and "familiarity" doesn't become "experience".
-- Labels stay on: "(personal projects)", "(self-learning)", "(currently learning)".
-- A credential that isn't earned yet is written as `[expected completion: Mon YYYY]`, or left out.
-- Never include date of birth, a photo, marital status or a reason for leaving.
-- Where the person has a close equivalent to a JD skill (Azure DevOps for "GitHub Actions", say), ask before using it. Don't substitute silently.
-- If the JD warns against overclaiming or asks for evidence, say so in the fit check.
-
-## JD-only rules (the most important ones)
-
-The resume must read as if it was written for this one job, not as a list of everything the person has done.
-
-1. **Skills section:** only skills the JD names (or clear synonyms) that the person actually has, in the JD's exact wording. If the JD writes "Google Cloud Platform (GCP)", so does the resume.
-2. **Don't carry skills over** from the master resume, the facts log or earlier applications just because they're true. The facts log is a pool to draw from, not a list to include every time. A Python/AWS JD that never mentions Node.js or Docker gets neither in Skills.
-3. **Order:** the most JD-relevant category first, and JD-matching skills first within each category.
-4. **Back up the top JD skills** in the Summary or a bullet too, not only in the Skills list.
-5. **Bullets** describe real work, but name only the tools that matter for this JD. Don't add a "Tech stack" line under jobs: name the JD tools inside the bullets and the Skills section instead.
-6. **Projects:** keep the ones that support the JD and drop the rest, unless the facts log has an "Always include" list. Those stay on every resume; they can be shortened or merged into one bullet, never dropped.
-7. **JD skills the person lacks never go on the resume.** They go in the reply and `notes.md` as gaps.
-
-## Keywords
-
-Follow section 4 of `reference/ats-guide.md`:
-
-- Pull from the JD: the exact job title, hard skills and tools, certifications, domain terms, and any phrase repeated 2 or more times (those come first).
-- Map each keyword to a real place in the resume (Summary, Skills or a bullet) or mark it a gap. Never place a keyword the person can't back up.
-- Aim for 25 to 35 matched keywords, spread naturally. Fewer is fine when the person doesn't have more; never pad.
-- Use the JD's exact phrase and acronym style. Write both forms once where it helps: "Amazon Web Services (AWS)".
-- No keyword stuffing, no hidden or white text, no pasted JD.
+```
+FIT CHECK → JD KEYWORDS → KEYWORD MAP → APPROVAL GATE (add/remove skills)
+→ PROJECT SELECTION (≤3 from project_galary/projects.md)
+→ TARGETED TEXT EDITS → LOCAL COMPILE → ATS CHECK → OUTPUT
+```
 
 ## Steps
 
-1. **Fit check first.** Read the JD and flag blockers before building anything:
-   - location, relocation or work-authorisation limits, checked against the facts log
-   - required spoken languages
-   - seniority mismatch, in either direction
-   - mandatory domain experience or certifications
-   - a duplicate of a role already applied for (check `applications/`)
+1. **Read the original `.tex`.** Record its sections, section order, bullet
+   count per section, project slots and compiled page count. Run
+   `python scripts/compile_latex.py original_resume/<file>.tex --json` once to
+   get the original page count (do not write build files into
+   `original_resume/`; use `--output-dir /tmp/orig-build`).
+2. **Fit check first.** Read the JD and flag hard blockers before building:
+   work authorisation/location limits, required languages, seniority mismatch,
+   mandatory domain experience or certifications, duplicate application in
+   `applications/`. Give a one-line rating: strong, good, moderate or long shot.
+   If there is a hard blocker, say so and ask whether to continue.
+3. **Extract and rank JD keywords** per `reference/ats-guide.md` section 4:
+   Tier 1 (exact title, must-haves, anything repeated 2+ times), Tier 2
+   (responsibilities/preferred), Tier 3 (mentioned once). Use the JD's exact
+   spelling and acronym style. Ignore benefits, EEO text and marketing fluff.
+4. **Map every keyword to evidence** in the original resume or the project
+   gallery (see "Keyword categories"). Any keyword with no evidence is a gap and
+   is not added.
+5. **Approval gate — add and remove.** For every skill you would ADD that is
+   not in the original, and every skill you would REMOVE that is in the
+   original, stop and ask the user first (see "Skills need explicit approval").
+   Wait for the answer. Never proceed on silence.
+6. **Select projects (≤3)** from `project_galary/projects.md` that best match
+   the JD's Tier 1 and Tier 2 keywords (see "Projects").
+7. **Make minimal targeted text edits** (see "Editing rules") keeping the
+   original's preamble, commands, structure, fonts, spacing and content length.
+8. **Compile locally:**
+   `python scripts/compile_latex.py applications/<Company>_<Role>/resume_<Company>_<Role>.tex --pages <original-page-count>`
+   Fix any compile error by touching only the affected text, never the template.
+9. **Write `keywords.txt`** in the application folder: one supported JD keyword
+   per line, only keywords that actually appear in the tailored PDF. Aim for
+   25–35; fewer is fine if that is all the candidate honestly supports.
+10. **Run the repo ATS check:**
+    `python scripts/ats_check.py applications/<Company>_<Role>/resume_<Company>_<Role>.pdf --keywords applications/<Company>_<Role>/keywords.txt --pages <original-page-count> --render applications/<Company>_<Role>/qa`
+    Fix every `FAIL` and re-run. Open the page images when you can and check for
+    cut-off text, a stranded heading and awkward gaps; fix by rewording only.
+    If a check is skipped for a missing dependency, say so in the reply.
+11. **Write `notes.md`** and **report briefly** (see "Output behavior").
 
-   Give a one-line rating: strong, good, moderate or long shot. If there's a hard blocker, say so and ask whether to continue before building.
-2. **Keywords:** list them and map each one (see "Keywords"). Save the matched list as `applications/<Company>_<Role>/keywords.txt`, one per line.
-3. **Build** from the closest earlier application, or from the master:
-   - Headline: the exact JD job title plus a short focus line. Use the job title variant the facts log sets for this kind of role. If the JD title names a domain the person can't claim ("Senior Backend Engineer, Payments" with payments on the "Don't claim" list), drop that part on the resume. The cover letter heading still uses the full title, because there it names the role being applied for.
-   - Summary: 3 to 4 lines in the JD's language, using confirmed facts only. The exact JD title appears in the first line.
-   - Skills: 5 to 7 lines of `Category: a, b, c`, following the JD-only rules.
-   - Most recent role: up to about 7 bullets, only as many as confirmed facts support, reordered and reworded for the JD. Each one is action verb + task (with a JD keyword) + a measured result where one is confirmed. Older roles get fewer bullets.
-   - Roles in reverse chronological order, by start date.
-4. **Render the .docx.** If `profile/resume_build.js` exists, copy it into the application folder, change only the content, and run it with `node`. Otherwise copy `templates/resume_build.js` the same way, or use what the environment has: a docx skill, `python-docx` or `pandoc`. Follow the format rules below.
-5. **Check:** run `python scripts/ats_check.py <resume.docx> --keywords <keywords.txt> --pages 2` from this skill's folder. `--pages` is a maximum. It fails on tables, text boxes, images, text in headers or footers, missing contact details, mixed date formats, unmatched keywords and too many pages. Fix every failure and run it again. If it reports the page count as unverified (no PDF converter), say so in the reply.
-   - **Look at it:** add `--render applications/<Company>_<Role>/qa` (needs `pip install pypdfium2 pillow`, and LibreOffice for a .docx). It saves `page-1.png`, `page-2.png` and so on, and warns about one word left alone on a line and a nearly empty last page. If you can read images, open every page and check for cut-off text, a heading stranded at the bottom of a page, uneven spacing and the accent colour. Fix what you find by rewording or trimming, never by shrinking the font or margins. If you can't read images, rely on the warnings and tell the user to glance at the PNGs.
-6. **Self-review** against the honesty rules and the pre-submission checklist in `reference/ats-guide.md`. Remove any claim that isn't confirmed and any skill the JD doesn't name.
-7. **Cover letter (every JD, always):** a 1-page PDF next to the resume, in the same layout every time. Start from the most recent cover letter in `applications/`. First time, fill in `templates/cover-letter.md`. To render it, copy `profile/cover_letter_build.py` if it exists, or `templates/cover_letter_build.py`, into the application folder, change only the `LETTER` content, and run it with `python` (needs `reportlab`).
-   - Same honesty rules and JD-only focus as the resume. Lead with what matches the JD. Never claim a skill the person lacks.
-   - One plain gap paragraph when there's a real gap: what's missing, and the closest thing they have done.
-   - Check it with `python scripts/ats_check.py <cover-letter.pdf> --pages 1 --render applications/<Company>_<Role>/qa-letter` and look at it the same way.
-8. **Save** to `applications/<Company>_<Role>/`: the resume `.docx`, the cover letter PDF, any build scripts, `keywords.txt`, and `notes.md` with:
-   - the fit verdict and blockers
-   - the exact title used and the number of keywords matched
-   - the choices made (what was cut, reordered or reworded, and why)
-   - the gaps
-   - a "Cover letter" section: date, file name, paragraph flow, the gap line, and anything deliberately not claimed
-   - the full JD text
-9. **Reply briefly:**
-   - fit verdict and blockers
-   - what changed, in 3 to 5 points
-   - one line saying the cover letter is attached
-   - a numbered list of **gaps only** (JD requirements the person doesn't have, or hasn't confirmed)
-   - one focused question, usually whether they have experience with the biggest gap
+## Format is final (non-negotiable)
 
-## When the user confirms a new fact
+The original resume defines the entire look. Copy it; never redesign it. All of
+these are fixed:
 
-- Add a dated entry to `profile/facts.md` in their approved wording, with what's OK to write and what still isn't confirmed.
-- If it replaces an older entry, say so in the new entry ("replaces the 14 Oct note") and update or remove the old one.
-- If it answers an item under "Still open", remove it from there.
-- Update the master resume if it belongs there, and rebuild the current application.
-- Offer to update other open applications it affects.
-- A new fact goes into future resumes only when that JD asks for it.
+- `\documentclass`, packages, geometry/margins, page size.
+- Font family, font size, font style, colors, line spacing.
+- Section order, section/subsection formatting, spacing and gaps between sections.
+- Bullet environments (`\resumeItem`, etc.), `\resumeSubheading`, `\projtitle`,
+  `\href`, icons, header/footer.
+- Custom commands/environments, tabular/column structures.
+- **Content length:** same number of sections, bullets and project slots (max 3
+  projects), and the same approximate line budget per bullet. Do not add or
+  remove sections or bullets.
 
-## Format rules (ATS-safe)
+Only the **text inside** sections changes. Never convert a bullet to a
+paragraph, never swap the template, never rebuild from scratch.
 
-Defaults. `profile/facts.md` can override any of them. The reasons are in `reference/ats-guide.md`.
+## Skills need explicit approval (hard gate)
 
-- Length: at most 2 pages for the resume (or the count in the facts log), exactly 1 for the cover letter. Never pad to reach a page count; a strong 1-page resume beats a padded 2-page one.
+The original resume is the baseline; never change its skill set silently.
 
-- One column. No tables, text boxes, columns, images, icons, emoji, charts or skill bars.
-- Name, email, phone, LinkedIn and city in the body at the top, not in the page header or footer.
-- Standard section headings: Summary, Skills, Work Experience, Projects, Education, Certifications.
-- Colour only as an accent: the headline and links in blue, everything else black. Never let colour carry meaning on its own.
-- Calibri, Arial or another standard font, 10 to 12pt. A4 or US Letter to match the job's country.
-- Work dates as `Mon YYYY – Mon YYYY`, the same way everywhere. Education can be year-only when months aren't known.
-- Plain bullets (• or -). Separators `|` or `·`, never box-drawing characters like `│`.
-- Locations include the country ("Chennai, India").
-- File names, no spaces: `<First>_<Last>_<Role>_<Company>.docx` for the resume, `<First>_<Last>_<Role>_<Company>_Cover_Letter.pdf` for the cover letter.
-- Submit the resume as `.docx` unless the posting asks for PDF. A PDF must be text-based (exported, not scanned).
+- **Adding:** before putting any skill, tool, technology, framework,
+  certification or metric on the resume that is not already in the original,
+  list it with the exact JD line asking for it, say the original does not
+  support it, ask a direct yes/no, and **wait**. Only an explicit "yes" allows
+  it. Record the item only in Skills/Summary unless the user confirms employer
+  evidence — never invent a bullet.
+- **Removing:** before removing any skill that is in the original, name it, say
+  why (e.g. irrelevant to this JD), ask a direct yes/no, and **wait**.
+- A "yes" applies only to this one application. Silence or no answer means
+  leave the resume as it is and record the item as a gap.
+- Never change `original_resume/`; approval affects the tailored copy only,
+  unless the user separately says to update the master.
+
+## Projects (max 3, from the gallery only)
+
+- Read `project_galary/projects.md`; treat it as the complete, closed list.
+- Choose at most 3 projects that best match the JD's Tier 1 and Tier 2
+  keywords, and never more than the number of project slots in the original.
+- Use only the project's real name, link, tech and description from the file.
+  Never invent a project, link, metric or technology.
+- **Obey the gallery's accuracy/status note.** Entries marked concept, proposed
+  or plan are NOT completed projects: never write them as built, shipped or
+  launched. Prefer confirmed projects. If a concept is the best match, ask the
+  user whether it is built before using it; if not, leave it out.
+- If a project's link is blank, omit the `\href` arrow on the title line but
+  keep the `$|$ Tech` part.
+- Keep the original project section's layout and space; only the chosen
+  projects' text changes.
+
+## Source-of-truth priority
+
+1. **Original resume** (`original_resume/`) — employment history, titles,
+   companies, dates, existing projects, achievements, metrics, education, links,
+   and every formatting rule.
+2. **Project gallery** (`project_galary/projects.md`) — the only extra projects
+   allowed.
+3. **Job Description** — target keywords, terminology, emphasis.
+4. **Explicit user input** — only what the user confirms in this conversation.
+
+## No-fabrication rule (absolute)
+
+Never add technologies, frameworks, metrics, jobs, projects, certifications,
+years or expertise not supported by the original resume, the project gallery, or
+explicit user input. Related ≠ equivalent: PostgreSQL does NOT justify
+"AWS RDS"; Express does NOT justify NestJS. If a JD keyword has no evidence,
+exclude it and report it as a gap.
+
+## Keyword categories
+
+- **A — Exact match:** already in the original → prioritize; use the JD's
+  canonical spelling.
+- **B — Supported conceptual match:** existing work can be truthfully expressed
+  in JD terminology ("Built REST APIs using Express" → "Built scalable REST APIs
+  using Express"). OK; do not overstate.
+- **C — Related but unsupported:** do NOT add; ask via the approval gate.
+- **D — Unsupported:** NEVER add without explicit approval.
+
+Synonyms may be normalized to JD terminology when the underlying work is
+identical (REST API ≈ RESTful API).
+
+## Editing rules
+
+- Edit existing bullets; do not add new bullets, sections or jobs.
+- Preserve content length: same bullet count, same approximate line count per
+  bullet. Reword; do not expand.
+- The original page count is a HARD constraint. Solve overflow by tightening
+  wording, never by shrinking fonts, margins or spacing.
+- Minimal edit principle: leave bullets that already match well untouched.
+  Ideal result is 80–90% original text.
+- Preserve all existing metrics verbatim; never invent metrics.
+- Never change company names, official job titles or dates.
+- Skills section: keep the categories and structure; reorder within categories
+  so JD-relevant supported skills come first. Never drop a skill without
+  approval; no duplicates.
+- Headline/summary: tailor to the JD identity and strongest supported stack;
+  evidence-driven, never "passionate engineer seeking opportunities".
+- Strong verbs (Built, Designed, Architected, Optimized, Automated…); avoid
+  AI-clichés (leveraged, spearheaded, cutting-edge, results-driven); avoid
+  repeating the same keyword; keep information density high.
+- High-value placement order: Experience bullets & Projects & Skills > Summary.
+- No hidden text, white text, keyword stuffing or fake keyword lists.
+- Follow `reference/ats-guide.md` on every application (exact JD wording,
+  single-column/parseable text, consistent date format, no icons).
+
+## LaTeX safety
+
+Preserve all commands; escape literal `& % $ # _ { }` correctly; keep braces and
+environments balanced; never break hyperlinks. Fix compilation errors by editing
+only the affected text — never by redesigning.
+
+## Local compilation (pdfLaTeX / TinyTeX)
+
+```bash
+python scripts/compile_latex.py applications/<Company>_<Role>/resume_<Company>_<Role>.tex --pages <original-page-count>
+```
+
+- Finds `pdflatex` in TinyTeX / TeX Live / MacTeX locations, runs the two passes
+  cross-references need, auto-installs missing packages via `tlmgr`, reports the
+  page count and fails if it exceeds `--pages`.
+- `--json` prints a machine-readable result; `--output-dir DIR` keeps `.aux` /
+  `.log` / `.pdf` elsewhere.
+- If no engine is found: `python scripts/compile_latex.py --self-test` to
+  diagnose, or `python scripts/compile_latex.py <file>.tex --install-tinytex`
+  to install TinyTeX once.
+
+## ATS check (repo script)
+
+```bash
+python scripts/ats_check.py applications/<Company>_<Role>/resume_<Company>_<Role>.pdf \
+  --keywords applications/<Company>_<Role>/keywords.txt \
+  --pages <original-page-count> \
+  --render applications/<Company>_<Role>/qa
+```
+
+- Fails on: more pages than allowed, non-text PDF, or any keyword in
+  `keywords.txt` missing from the PDF text.
+- Warns on: keyword count outside 25–35, one-word line, nearly empty last page.
+- `--render` needs `pypdfium2` and `pillow`; keyword/text checks need `pypdf`.
+- Fix failures by rewording/tightening, never by changing format.
+
+## Validation checklist before output
+
+Fit verdict stated · nothing fabricated · every add/remove approved · template,
+section order, fonts and spacing identical · same page count, bullet count and
+content length · ≤3 projects, all from `project_galary/projects.md`, status note
+respected · Tier 1+2 supported keywords included with exact JD spelling and no
+stuffing · natural readable bullets the candidate can defend at interview ·
+LaTeX balanced and compiles · `ats_check.py` passes with no `FAIL`.
+
+## Output behavior
+
+1. Save in `applications/<Company>_<Role>/`:
+   - `resume_<Company>_<Role>.tex`
+   - `resume_<Company>_<Role>.pdf` (compiled locally)
+   - `keywords.txt`
+   - `notes.md`: fit verdict and blockers; exact title used; keywords matched;
+     projects chosen and why; every skill added/removed and the user's decision;
+     edits made and why; gaps; full JD text.
+2. Report briefly: target role · fit verdict · supported JD keywords included ·
+   projects chosen (and why) · skills added/removed and the decision · gaps
+   intentionally excluded · format/length preserved (yes/no) · compile status
+   and page count · ATS check result.
+
+## Golden rule
+
+Priority order: Truthfulness → Relevant Experience → JD Alignment → ATS
+Compatibility → Human Readability → Format/Length Preservation → Local Compile →
+ATS Check. All must hold. The output must remain recognizably the same resume,
+with the same format and length, and only the emphasis changed.

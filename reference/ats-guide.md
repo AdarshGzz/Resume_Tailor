@@ -4,6 +4,8 @@
 
 > **A note on the numbers:** The stats below (10.6x, 25–35 keywords, 92% of recruiters, etc.) come from one Reddit author's own testing and the surveys they cite. They haven't been independently checked. Treat them as rough guides, not exact rules. The underlying principles (be easy to parse, use the posting's words) match how these systems are built and are safe to follow.
 
+> **In this repo:** `original_resume/` is the fixed master. Its format, structure, fonts, font size, font style, spacing, section gaps and content length are final. Only the text inside sections changes; the tailored `.tex` is compiled locally to a text-based PDF.
+
 
 ---
 
@@ -48,8 +50,8 @@ There are three ways to fail:
 | 6 | Use **exact phrases** from the posting ("Adobe Creative Cloud" ≠ "Adobe Creative Suite") | The parser compares exact strings. |
 | 7 | Write the acronym the way the posting does, and ideally both forms once: "Amazon Web Services (AWS)" | It covers both ways a recruiter might search. |
 | 8 | Use **one date format everywhere**: `Jan 2020 – Mar 2023` | Mixed formats lead to wrong experience totals. |
-| 9 | Keep a **.docx master** and submit .docx unless PDF is requested | .docx parsed reliably on every system tested. |
-| 10 | If you use PDF, export it **from Word/Google Docs** as a text-based PDF | Scanned or image PDFs break parsing. |
+| 9 | Keep the **original `.tex` as the fixed master** in `original_resume/` and submit the compiled PDF | Rebuilding the layout loses the proven format. |
+| 10 | Compile the tailored `.tex` with **pdfLaTeX** to a text-based PDF | Scanned or image PDFs break parsing. |
 | 11 | Use standard fonts (Calibri, Arial, Garamond, Times New Roman), 10–12pt | They're safe for parsing and easy for humans to read. |
 | 12 | Use simple round (•) or hyphen (-) bullets | They parse cleanly. |
 | 13 | **Tailor for every application** (title + keywords) | It takes about 5 minutes and has the biggest impact. |
@@ -128,7 +130,7 @@ CERTIFICATIONS
 4. **Map each keyword** to a real place in your resume: Summary, Skills, or an Experience bullet. Only claim what's true.
 5. **Count:** aim for **25–35** relevant keywords in total, spread naturally.
 6. **Check the wording.** Make sure your text uses the posting's exact phrasing and acronym style.
-7. **Save** as `[First]_[Last]_[Role]_[Company].docx` (or a PDF if the application asks for one).
+7. **Save** as `applications/<Company>_<Role>/resume_<Company>_<Role>.tex` and compile it to `resume_<Company>_<Role>.pdf` with `scripts/compile_latex.py`.
 8. **Run the checklist below.**
 
 ---
@@ -144,7 +146,7 @@ CERTIFICATIONS
 - [ ] Every date uses the same `Mon YYYY – Mon YYYY` format
 - [ ] No icons, emojis, photos, logos, or skill-rating bars
 - [ ] Standard font, 10–12pt, simple bullets
-- [ ] Saved as .docx (or a text-based PDF if requested)
+- [ ] Saved as a text-based PDF compiled from the tailored `.tex`
 - [ ] **Plain-text test:** copy the whole resume into Notepad. Does it still read in the right order with nothing missing? If yes, the ATS can read it too.
 
 ---
